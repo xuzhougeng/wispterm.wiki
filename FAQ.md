@@ -37,6 +37,39 @@ pair automatically whenever both files are present (`windows-conpty = auto`,
 the default). To force the OS in-box ConPTY instead, set
 `windows-conpty = system` — see [[Configuration]].
 
+Important: **extract the whole zip to a folder and launch `wispterm.exe` from
+there** so `conpty.dll` and `OpenConsole.exe` stay next to it. Running
+`wispterm.exe` straight from inside the zip (Explorer extracts only the exe to a
+temp folder) leaves those files behind, WispTerm silently falls back to the OS
+in-box ConPTY, and wheel scrolling/scrollbars break again.
+
+## Selecting text interrupts the program (^C), or copy doesn't actually copy
+
+If selecting text in the terminal interrupts the running program (a `^C`
+appears, a command is cancelled, or you drop out of **Codex** / **Claude
+Code**), or a copy reports success but pasting returns your *previous*
+clipboard, the cause is almost always a **"select-to-translate" /
+"copy-on-selection" utility** running in the background — e.g. 有道词典 (Youdao
+Dictionary) 划词翻译, 欧路词典, QTranslate, or some mouse/touchpad drivers and
+clipboard managers.
+
+These tools detect a mouse text selection and synthesize a **Ctrl+C** keystroke
+to grab the text. In a normal GUI app Ctrl+C means "copy", but **in a terminal
+Ctrl+C is the interrupt key (SIGINT)**, so it interrupts whatever is running.
+Many of them also restore your old clipboard afterward, so a deliberate copy
+from the terminal can appear to succeed yet paste nothing.
+
+Why WispTerm and not conhost / Windows Terminal? Those expose the terminal's
+text and selection through **UI Automation (UIA)**, so the utilities read the
+selection directly without sending Ctrl+C. WispTerm has no UIA text source yet,
+so they fall back to the Ctrl+C method.
+
+Fix: disable the tool's "copy on selection" / 划词 feature (for 有道词典:
+设置 → 取词划词 → turn off 划词翻译), exclude WispTerm, or quit it. To confirm a
+background tool is responsible, select text with **Shift + arrow keys**
+(keyboard only): if that does not trigger the interrupt, a pointing-device /
+selection utility is the cause.
+
 ## WispTerm is laggy or turns black on a low-spec PC (weak integrated GPU)
 
 On Windows, WispTerm presents frames through a DXGI flip-model swapchain by
@@ -52,6 +85,17 @@ Running on a discrete or external GPU avoids the slow path entirely.
 
 To opt out manually at any time, set `wispterm-d3d-present = false` — see
 [[Configuration]].
+
+## How do I report a crash or freeze? (Windows debug build)
+
+Every Windows release also ships a **`wispterm-windows-debug-<version>.zip`** on
+the [Releases](https://github.com/xuzhougeng/wispterm/releases) page. It is a
+console build with extra safety checks that writes a log to
+`%APPDATA%\wispterm\wispterm-debug.log` (and a `crash-<timestamp>.txt` if it
+crashes). To help diagnose a hard-to-reproduce issue — for example a crash when
+opening the WeChat connection, or a freeze when Ctrl+clicking a remote file —
+download it, reproduce the problem, then attach `wispterm-debug.log` (and any
+`crash-*.txt`) to your report.
 
 ## Why does remote mirror the local terminal size on phones?
 
