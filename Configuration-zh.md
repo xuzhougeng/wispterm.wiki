@@ -50,6 +50,9 @@ config-file = extra.conf
 auto-update-check = true
 focus-follows-mouse = false
 remote-enabled = false
+feishu-enabled = false
+feishu-app-id = cli_xxx
+feishu-app-secret = your-app-secret
 ```
 
 ## 配置项参考
@@ -72,15 +75,26 @@ remote-enabled = false
 | `keybind` | 默认值 | 配置应用级快捷键（可重复）。语法 `[global:]modifier+key=action`；`keybind = clear` 清空全部默认 |
 | `scrollback-limit` | `10000000` | 回滚缓冲上限（字节） |
 | `focus-follows-mouse` | `false` | 焦点跟随鼠标所在面板，无需点击 |
-| `url-open-mode` | `embedded` | 网址在哪打开：`embedded` 在可用时使用右侧浏览器面板（仅 Windows）；`system-browser` 始终用系统默认浏览器。两种方式下 SSH loopback 网址都会保持本地端口转发存活 |
+| `url-open-mode` | `embedded` | 网址在哪打开：`embedded` 在可用时使用右侧浏览器面板（Windows 为 WebView2，macOS 为 WKWebView）；`system-browser` 始终用系统默认浏览器。两种方式下 SSH loopback 网址都会保持本地端口转发存活 |
 | `restore-tabs-on-startup` | `false` | 关闭时持久化标签/分屏布局（`session.json`），下次启动重建。SSH 密码永不持久化，重连会再次提示。`--cwd` 覆盖会跳过恢复 |
 | `auto-update-check` | `true` | 启动后检查 GitHub Releases，有新版时提示 |
 | `config-file` | *(无)* | 包含另一个配置文件（前缀 `?` 表示可选） |
+| `ai-default-profile` | *(无)* | New Agent、启动自动打开、远程自动打开和 Copilot 默认使用的已保存 AI profile 名。空值会回退到第一个已保存 profile。`/model` 只改变当前会话，不会改写该键 |
+| `ai-agent-enabled` | `false` | 默认启用 AI Chat profile 的 agent 工具 |
+| `ai-agent-permission` | `ask` | Agent 工具权限模式：`ask`、`auto` 或 `full` |
+| `ai-agent-command-timeout-ms` | `60000` | Agent shell/SSH 命令超时时间 |
+| `ai-agent-output-limit` | `16384` | 单次工具结果最多返回的字节数 |
+| `ai-agent-working-dir` | *(无)* | Agent 本地命令默认工作目录。空值表示不设置 |
+| `copilot-hint` | `true` | 显示右边缘 Copilot 召出握柄和一次性微闪提示。设为 `false` 可隐藏该发现入口 |
 | `remote-enabled` | `false` | 为本实例启动共享出站 RemoteClient —— 见 [[远程访问|Remote-Access-zh]] |
 | `remote-server-url` | *(无)* | Cloudflare relay 地址，例如 `https://remote.example.com` |
 | `remote-server-fingerprint` | *(无)* | 用于服务端身份固定的预期 relay 指纹 |
 | `remote-device-name` | *(无)* | 随 WispTerm 配对发送的友好设备名 |
 | `remote-session-key` | *(无)* | 固定的远程会话密钥基；之后并发的实例使用 `_1`、`_2`… |
+| `feishu-enabled` | `false` | 启用飞书/Lark 长连接通道。可在命令中心输入 `feishu` 填写凭证，也可设置下面两个键；需要重启 |
+| `feishu-app-id` | *(无)* | 飞书 App ID（`cli_...`）。为空时回退读取 `FEISHU_APP_ID` |
+| `feishu-app-secret` | *(无)* | 飞书 App Secret。为空时回退读取 `FEISHU_APP_SECRET`；请妥善保管 |
+| `feishu-allowed-user` | *(无)* | 可选：只允许这个飞书 `open_id` 控制 WispTerm。空值表示不显式限制；首个发送者会自动绑定为 owner |
 | `ssh-legacy-algorithms` | `false` | 为老旧 SSH 服务追加兼容选项（ssh-rsa、旧 KEX、CBC）—— 见 [[SSH 与远程开发|SSH-Remote-Development-zh]] |
 | `copy-on-select` | `false` | 自动复制终端选区 —— 见 [[AI 副驾与智能体|AI-Copilot-zh]] |
 | `right-click-action` | *(无)* | `paste`，或 `copy-or-paste`（有选区时复制，否则粘贴） |

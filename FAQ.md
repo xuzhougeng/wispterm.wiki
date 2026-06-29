@@ -86,6 +86,82 @@ Running on a discrete or external GPU avoids the slow path entirely.
 To opt out manually at any time, set `wispterm-d3d-present = false` — see
 [[Configuration]].
 
+## What should I do if the first launch opens a black window?
+
+On weak integrated-GPU machines, the first launch after installing or upgrading
+can still hit the DXGI bring-up path before WispTerm has learned that the
+machine needs the GDI fallback. Close all WispTerm windows and start it again;
+the next launch should use the recorded fallback path.
+
+If it still opens black, disable the DXGI presenter manually. Create or edit
+`%APPDATA%\wispterm\config` and add:
+
+```conf
+wispterm-d3d-present = false
+```
+
+If WispTerm cannot stay open long enough to use `Ctrl+,`, run this from
+PowerShell and then reopen WispTerm:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:APPDATA\wispterm" | Out-Null
+Add-Content -Path "$env:APPDATA\wispterm\config" -Value "wispterm-d3d-present = false"
+```
+
+## How do I switch AI models without starting a new chat?
+
+In an AI Chat tab or Copilot sidebar, type `/model` to open the saved-profile
+picker, `/model <name>` to switch directly by profile name, or `/模型` for the
+Chinese alias. You can also click the model label in the chat/Copilot header.
+
+The switch only affects the current session. It does not change your global
+default profile or overwrite the saved profile. WispTerm asks the new model to
+summarize the prior transcript in the background and shows that handoff as a
+collapsible **Conversation summary** card; if the summary fails, the full raw
+history stays available.
+
+## How do I generate a diagnostic report?
+
+Windows release packages include the `wispterm-diagnostics` skill. For normal
+bug reports, open a WispTerm AI Chat tab or Copilot sidebar and ask the bundled
+skill to collect the environment, analyze the issue, and draft a GitHub issue
+body:
+
+If the skill is missing or outdated, open **Skill Center** and download/update
+the latest skills from GitHub first.
+
+```text
+$wispterm-diagnostics
+Problem type: ssh-disconnect
+Symptom: SSH Profile disconnects after 5-10 minutes idle with "Connection reset".
+Repro steps: connect to the saved SSH profile, leave it idle, then run ls.
+What I already tried: external ssh.exe with ServerAliveInterval works.
+```
+
+Use a more specific problem type when it matches your issue:
+
+- `ssh-image-preview` — SSH image preview fails while Markdown/text preview works.
+- `html-preview` — local/WSL/SSH `.html` preview or the browser panel fails.
+- `ssh-disconnect` — SSH drops with errors such as `ssh_packet_write_poll`,
+  `eother`, or idle-time `Connection reset`.
+- `startup/crash`, `rendering/DPI`, `high-cpu`, `keyboard/input`,
+  `selection/copy/scrolling`, `SSH/SCP`, `file explorer`,
+  `WebView2/browser panel`, `updater`, or `remote console`.
+
+The skill generates a Markdown report with WispTerm version, package files,
+Windows/OpenSSH/WebView2/GPU details, sanitized config, relevant logs, your
+symptom/repro steps, and issue-specific next steps. Paste that Markdown into the
+GitHub issue after reviewing it; do not include passwords, private keys, tokens,
+or crash dumps in a public issue.
+
+Fallback: if WispTerm cannot start, or the AI Agent is unavailable, run the
+collector manually from the installed/extracted WispTerm folder that contains
+`plugins\skills\wispterm-diagnostics`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\plugins\skills\wispterm-diagnostics\scripts\collect_wispterm_diagnostics.ps1 -ProblemType "other"
+```
+
 ## How do I report a crash or freeze? (Windows debug build)
 
 Every Windows release also ships a **`wispterm-windows-debug-<version>.zip`** on
@@ -96,6 +172,13 @@ crashes). To help diagnose a hard-to-reproduce issue — for example a crash whe
 opening the WeChat connection, or a freeze when Ctrl+clicking a remote file —
 download it, reproduce the problem, then attach `wispterm-debug.log` (and any
 `crash-*.txt`) to your report.
+
+For Ctrl+click preview/browser issues, the debug log also includes copyable
+single-line records that begin with `preview-diagnostic`. After reproducing the
+problem, paste the nearby `preview-diagnostic` lines into the issue if the full
+log is too large. They cover preview path resolution, async file reads, image
+decode, HTML server startup, SSH browser tunnels, URL routing, and the embedded
+browser panel.
 
 ## Why does remote mirror the local terminal size on phones?
 
@@ -114,9 +197,10 @@ changes without a restart. Full details and the key reference are in
 
 ## Is there a Linux build?
 
-WispTerm ships for **Windows** and **macOS** today. The **Linux** port is still
-in progress — track it in
-[`TODO.md`](https://github.com/xuzhougeng/wispterm/blob/main/TODO.md).
+Yes, but it is experimental. Releases include a Linux x86_64 AppImage for
+community testing. It bundles SDL3 and is useful for early feedback, but the
+Linux port is not yet considered stable. Run it from a terminal so startup or
+graphics errors are visible.
 
 ---
 *See also: [[Configuration]] · [[Remote-Access]] · [[Home]]*

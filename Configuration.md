@@ -50,6 +50,9 @@ config-file = extra.conf
 auto-update-check = true
 focus-follows-mouse = false
 remote-enabled = false
+feishu-enabled = false
+feishu-app-id = cli_xxx
+feishu-app-secret = your-app-secret
 ```
 
 ## Key reference
@@ -72,15 +75,26 @@ remote-enabled = false
 | `keybind` | defaults | Configure an app-level shortcut (repeatable). Syntax `[global:]modifier+key=action`; `keybind = clear` removes all defaults |
 | `scrollback-limit` | `10000000` | Scrollback buffer limit in bytes |
 | `focus-follows-mouse` | `false` | Focus the panel under the mouse without clicking |
-| `url-open-mode` | `embedded` | Where web URLs open: `embedded` uses the right-side browser panel when available (Windows only); `system-browser` always uses the system default browser. SSH loopback URLs keep local port forwards alive either way |
+| `url-open-mode` | `embedded` | Where web URLs open: `embedded` uses the right-side browser panel when available (WebView2 on Windows, WKWebView on macOS); `system-browser` always uses the system default browser. SSH loopback URLs keep local port forwards alive either way |
 | `restore-tabs-on-startup` | `false` | Persist tab/split layout (`session.json`) on close and rebuild on next launch. SSH passwords are never persisted; reconnects re-prompt. `--cwd` overrides skip restore |
 | `auto-update-check` | `true` | Check GitHub Releases after startup and prompt when a newer version exists |
 | `config-file` | *(none)* | Include another config file (prefix `?` to make optional) |
+| `ai-default-profile` | *(none)* | Saved AI profile name used by New Agent, startup auto-open, remote auto-open, and Copilot defaults. Empty falls back to the first saved profile. `/model` changes only the current session and does not rewrite this key |
+| `ai-agent-enabled` | `false` | Enable agent tools for AI Chat profiles by default |
+| `ai-agent-permission` | `ask` | Agent tool permission mode: `ask`, `auto`, or `full` |
+| `ai-agent-command-timeout-ms` | `60000` | Timeout budget for agent shell/SSH commands |
+| `ai-agent-output-limit` | `16384` | Maximum bytes returned from a single tool result |
+| `ai-agent-working-dir` | *(none)* | Default working directory for agent local commands. Empty leaves it unset |
+| `copilot-hint` | `true` | Show the right-edge Copilot summon handle and one-time shimmer hint. Set to `false` to hide that discovery affordance |
 | `remote-enabled` | `false` | Start the shared outbound RemoteClient for this instance — see [[Remote-Access]] |
 | `remote-server-url` | *(none)* | Cloudflare relay URL, e.g. `https://remote.example.com` |
 | `remote-server-fingerprint` | *(none)* | Expected relay fingerprint for server identity pinning |
 | `remote-device-name` | *(none)* | Friendly device name sent with the WispTerm pairing |
 | `remote-session-key` | *(none)* | Fixed remote session key base; later concurrent instances use `_1`, `_2`, … |
+| `feishu-enabled` | `false` | Enable the Feishu/Lark long-connection channel. Configure credentials from the command center by typing `feishu`, or set the keys below; restart required |
+| `feishu-app-id` | *(none)* | Feishu app ID (`cli_...`). Falls back to `FEISHU_APP_ID` when empty |
+| `feishu-app-secret` | *(none)* | Feishu app secret. Falls back to `FEISHU_APP_SECRET` when empty; keep it private |
+| `feishu-allowed-user` | *(none)* | Optional Feishu `open_id` allowed to control WispTerm. Empty means no explicit restriction; the first sender is auto-bound as owner |
 | `ssh-legacy-algorithms` | `false` | Append compatibility options (ssh-rsa, old KEX, CBC) for legacy SSH servers — see [[SSH-Remote-Development]] |
 | `copy-on-select` | `false` | Copy the terminal selection automatically — see [[AI-Copilot]] |
 | `right-click-action` | *(none)* | `paste`, or `copy-or-paste` (copy when a selection exists, else paste) |

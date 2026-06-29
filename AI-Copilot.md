@@ -15,8 +15,9 @@ model, API key, and agent mode before the first launch.
 
 Manage the default AI profile from Settings. Profile data is stored under the
 platform config directory in `ai_profiles/` (`%APPDATA%\wispterm\ai_profiles` on
-Windows, `~/Library/Application Support/wispterm/ai_profiles` on macOS), with
-fields hex-encoded on disk.
+Windows, `~/Library/Application Support/wispterm/ai_profiles` on macOS, or
+`$XDG_CONFIG_HOME/wispterm/ai_profiles` / `~/.config/wispterm/ai_profiles` on
+Linux), with fields hex-encoded on disk.
 
 ## Providers & protocols
 
@@ -110,6 +111,21 @@ an alias for `ask`):
   and dangerous commands.
 - `full` — skip approval guard prompts entirely.
 
+## Switching models in a running session
+
+Use `/model` in an AI Chat tab or Copilot sidebar to open a picker of saved AI
+profiles. Use `/model <name>` to switch directly by profile name; matching is
+case-insensitive. The Chinese alias `/模型` works the same way. You can also
+click the model label in the chat/Copilot header to open the picker.
+
+The switch is local to the current session. It changes the provider/model fields
+used by that chat, but it does not change `ai-default-profile`, the saved
+profile on disk, or the conversation's persona/system prompt. After switching,
+WispTerm asks the new model to summarize the prior transcript in the background
+and collapses the old turns into a **Conversation summary** card. You can keep
+typing while the summary runs; if the summary request fails, WispTerm keeps the
+full raw history instead.
+
 ## Remote approval replies
 
 If WeChat direct control is connected, a pending Copilot approval can also be
@@ -118,7 +134,63 @@ that reply back into the same approval dialog that would otherwise wait in the
 desktop UI. The desktop app remains the source of truth, and protected file
 paths still use the normal access gate before an approval prompt is emitted.
 
+## Feishu/Lark direct control
+
+WispTerm can receive messages from a Feishu self-built app and route them into
+the active Copilot/Agent flow. In Feishu Open Platform, open your self-built app,
+or create a new **enterprise self-built app**:
+
+```text
+https://open.feishu.cn/app
+```
+
+For international Lark tenants, use the corresponding Open Platform API domain:
+
+```text
+https://open.larksuite.com
+```
+
+Follow the `openclaw/hermes` app as the recommended permission baseline; that
+setup already covers the message, card, media, and event capabilities WispTerm's
+Feishu channel uses.
+
+![Feishu app created](assets/feishu-app-created.png)
+
+![Feishu app approved](assets/feishu-app-approved.png)
+
+Then configure WispTerm:
+
+1. Open the command center with `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS).
+2. Type `feishu`.
+3. Run **Feishu: Configure**.
+4. Fill `App ID` and `App Secret`, then save.
+5. Restart WispTerm. The Feishu long-connection channel starts only during app
+   startup.
+
+![WispTerm Feishu bot configuration form](assets/feishu-command-center-config.png)
+
+Equivalent config keys:
+
+```text
+feishu-enabled = true
+feishu-app-id = cli_xxx
+feishu-app-secret = your-app-secret
+# Optional: restrict control to one Feishu open_id.
+feishu-allowed-user = ou_xxx
+```
+
+If `feishu-app-id` or `feishu-app-secret` is empty, WispTerm falls back to
+`FEISHU_APP_ID` and `FEISHU_APP_SECRET`.
+
 ## Sessions browser & resume
+
+Open the command center (`Ctrl+Shift+P`) and run **Copilot History** to reopen
+WispTerm's own saved AI Chat tabs and Copilot sidebar conversations. The picker
+is grouped by local date (**Today**, **Yesterday**, **Past Week**, **Earlier**),
+shows relative update times, and searches conversation titles plus model names.
+Press `Tab` to cycle the source chip between **All**, **Sidebar**, and **Tab**;
+use Up/Down to move, `Enter` to reopen, `Delete` to remove the selected saved
+conversation, and `Esc` to return to the normal command center.
 
 Open the session launcher (`Ctrl+Shift+T`) and choose **Sessions** to browse
 Codex, Claude Code, and Reasonix transcripts on a Local, WSL, or SSH target.
@@ -138,6 +210,8 @@ Built-in commands handled in the panel (not sent to the model):
 - `/reload-commands` — rescan the custom `commands/` directory.
 - `/clear` — clear the conversation context (keeps the tab and profile).
 - `/resume` — open the saved-conversation history picker.
+- `/model [name]` — open the saved-profile picker or switch directly by name.
+  `/模型` is the Chinese alias.
 - `/permission [ask|auto|full]` — show or change the tool permission.
 - `/export [full]` — write the conversation to Markdown (clean by default).
 - `/distill [topic]` / `/沉淀 [主题]` — preview a reusable skill from this chat.
@@ -147,8 +221,9 @@ Built-in commands handled in the panel (not sent to the model):
 
 Drop Markdown files in a `commands/` directory under the platform config
 directory (`%APPDATA%\wispterm\commands` on Windows), the current working
-directory, or next to the `wispterm` executable. Each `*.md` file is one
-command, named by its `name:` frontmatter:
+directory, or next to the `wispterm` executable. On macOS/Linux the same
+directory lives under the platform config root. Each `*.md` file is one command,
+named by its `name:` frontmatter:
 
 ```markdown
 ---
@@ -172,6 +247,12 @@ current working directory, or the directory containing the executable. Use
 `$skill-name your request` to load a skill for the next request. The loaded
 skill is stored as a replayable tool result, so existing conversations stay
 reproducible even if the skill file changes later.
+
+Third-party companion tools can use ordinary WispTerm entry points too. For
+example, [Claude ChatMap](https://github.com/AHMUJia/claude-chatmap) is a local
+Claude Code history dashboard that groups chats by folder and can resume a
+selected chat in a WispTerm tab through `wisptermctl`. Community tools are not
+bundled with WispTerm.
 
 ## Skill distillation
 

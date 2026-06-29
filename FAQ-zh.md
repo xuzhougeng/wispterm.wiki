@@ -66,6 +66,74 @@ Windows 上 WispTerm 默认通过 DXGI flip-model 交换链呈现画面。在核
 
 也可以随时手动关闭：设置 `wispterm-d3d-present = false` —— 见 [[配置|Configuration-zh]]。
 
+## 第一次启动黑屏怎么办？（弱核显 / 升级后）
+
+在弱核显机器上，安装或升级后的第一次启动可能仍会先走 DXGI 初始化路径；WispTerm 只有在
+这次启动后才能记录“这台机器需要 GDI 回退”。如果第一次打开是黑屏，先关闭所有 WispTerm
+窗口，然后重新打开一次；下一次启动通常会使用已记录的回退路径。
+
+如果重开后仍然黑屏，请手动关闭 DXGI 呈现。创建或编辑 `%APPDATA%\wispterm\config`，
+加入：
+
+```conf
+wispterm-d3d-present = false
+```
+
+如果 WispTerm 黑屏导致无法用 `Ctrl+,` 打开配置文件，可以在 PowerShell 里执行下面两行，
+然后重新打开 WispTerm：
+
+```powershell
+New-Item -ItemType Directory -Force "$env:APPDATA\wispterm" | Out-Null
+Add-Content -Path "$env:APPDATA\wispterm\config" -Value "wispterm-d3d-present = false"
+```
+
+## 如何不中断当前对话切换 AI 模型？
+
+在 AI Chat 标签或 Copilot 侧栏中输入 `/model` 可打开已保存 profile 选择器，输入
+`/model <name>` 可按 profile 名直接切换，也可以使用中文别名 `/模型`。你还可以点击聊天/
+Copilot 头部的模型标签。
+
+切换只影响当前会话，不会改变全局默认 profile，也不会覆盖磁盘上的已保存 profile。
+WispTerm 会让新模型在后台总结此前对话，并把交接内容显示为可折叠的 **Conversation
+summary / 上文摘要** 卡片；如果摘要失败，则保留完整原始历史。
+
+## 怎么生成诊断报告？
+
+Windows 发布包已经内置 `wispterm-diagnostics` skill。正常反馈问题时，打开 WispTerm
+的 AI Chat 标签或 Copilot 侧栏，让这个内置 skill 收集环境、分析问题，并生成可直接贴到
+GitHub issue 的 Markdown：
+
+如果没有这个 skill，或版本较旧，可以先打开 **Skill Center** 从 GitHub 下载/更新最新技能。
+
+```text
+$wispterm-diagnostics
+Problem type: ssh-disconnect
+Symptom: SSH Profile 空闲 5-10 分钟后断开，显示 "Connection reset"。
+Repro steps: 连接保存的 SSH profile，空闲等待，然后运行 ls。
+What I already tried: 外部 ssh.exe 加 ServerAliveInterval 后不断。
+```
+
+如果问题类型明确，请在提示里写上更具体的 problem type：
+
+- `ssh-image-preview`：SSH 图片预览失败，但 Markdown/文本预览正常。
+- `html-preview`：本地、WSL 或 SSH 环境里的 `.html` 预览 / 浏览器面板失败。
+- `ssh-disconnect`：SSH 掉线，并出现 `ssh_packet_write_poll`、`eother`
+  或空闲后的 `Connection reset` 等错误。
+- `startup/crash`、`rendering/DPI`、`high-cpu`、`keyboard/input`、
+  `selection/copy/scrolling`、`SSH/SCP`、`file explorer`、
+  `WebView2/browser panel`、`updater` 或 `remote console`。
+
+skill 会输出 Markdown 报告，包含 WispTerm 版本、发布包文件、Windows/OpenSSH/WebView2/GPU
+信息、脱敏后的配置、相关日志、你的现象/复现步骤和针对该问题的下一步排查建议。公开发布前
+请先检查内容；不要在公开 issue 中包含密码、私钥、token 或 crash dump。
+
+兜底方式：如果 WispTerm 无法启动，或 AI Agent 不可用，再从已解压/安装的 WispTerm
+目录手动运行诊断脚本。该目录需要包含 `plugins\skills\wispterm-diagnostics`：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\plugins\skills\wispterm-diagnostics\scripts\collect_wispterm_diagnostics.ps1 -ProblemType "other"
+```
+
 ## 怎么反馈崩溃或卡死？（Windows 调试版本）
 
 每个 Windows 版本在 [Releases](https://github.com/xuzhougeng/wispterm/releases) 页面都会附带一个
@@ -73,6 +141,11 @@ Windows 上 WispTerm 默认通过 DXGI flip-model 交换链呈现画面。在核
 `%APPDATA%\wispterm\wispterm-debug.log`（崩溃时还会写 `crash-<时间戳>.txt`）。遇到难以复现的问题
 —— 比如打开微信连接时崩溃，或 Ctrl+点击远程文件时卡死 —— 下载它、复现问题，然后把
 `wispterm-debug.log`（以及任何 `crash-*.txt`）附在反馈里。
+
+如果问题是 Ctrl+点击预览或浏览器面板失败，调试日志里还会出现以 `preview-diagnostic`
+开头、可以直接复制的单行记录。复现后，如果完整日志太大，可以只把附近这些
+`preview-diagnostic` 行贴到 issue 里。它们覆盖预览路径解析、异步文件读取、图片解码、
+HTML server 启动、SSH 浏览器隧道、URL 路由和内嵌浏览器面板。
 
 ## 为什么远程在手机上镜像本地终端尺寸？
 
@@ -88,8 +161,9 @@ WispTerm Remote 镜像本地窗口，因为桌面应用是终端状态的唯一�
 
 ## 有 Linux 版本吗？
 
-WispTerm 目前提供 **Windows** 与 **macOS** 版本。**Linux** 移植仍在进行中 —— 进展见
-[`TODO.md`](https://github.com/xuzhougeng/wispterm/blob/main/TODO.md)。
+有，但仍是实验性质。Release 页面会提供 Linux x86_64 AppImage，供社区测试。它内置
+SDL3，适合早期反馈，但 Linux 移植尚不视为稳定版本。建议从终端启动，这样启动或图形错误
+会直接显示出来。
 
 ---
 *另见：[[配置|Configuration-zh]] · [[远程访问|Remote-Access-zh]] · [[首页|Home-zh]]*

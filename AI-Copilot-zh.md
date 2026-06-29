@@ -14,7 +14,9 @@
 
 在设置里管理默认 AI profile。profile 数据保存在平台配置目录的 `ai_profiles/` 下
 （Windows 上 `%APPDATA%\wispterm\ai_profiles`，macOS 上
-`~/Library/Application Support/wispterm/ai_profiles`），各字段在磁盘上以十六进制编码。
+`~/Library/Application Support/wispterm/ai_profiles`，Linux 上
+`$XDG_CONFIG_HOME/wispterm/ai_profiles` 或 `~/.config/wispterm/ai_profiles`），各字段在
+磁盘上以十六进制编码。
 
 ## 提供方与协议
 
@@ -95,13 +97,76 @@ Copilot 支持兼容 OpenAI 的 **Chat Completions**、OpenAI 的 **Responses** 
 - `auto` —— 普通工具自动执行，但受保护路径和危险命令仍需确认。
 - `full` —— 完全跳过审批守卫提示。
 
+## 在运行中的会话切换模型
+
+在 AI Chat 标签或 Copilot 侧栏中输入 `/model` 可打开已保存 AI profile 选择器。输入
+`/model <name>` 可按 profile 名直接切换（大小写不敏感）；中文别名 `/模型` 行为相同。
+也可以点击聊天/Copilot 头部的模型标签打开选择器。
+
+切换只影响当前会话。它会改变该聊天使用的 provider/model 字段，但不会修改
+`ai-default-profile`、磁盘上的已保存 profile，也不会改变该会话的人设/system prompt。
+切换后，WispTerm 会让新模型在后台总结此前对话，并把旧 turn 折叠成 **Conversation
+summary / 上文摘要** 卡片。摘要运行时你可以继续输入；如果摘要请求失败，WispTerm 会保留
+完整原始历史。
+
 ## 远程审批回复
 
 如果已连接微信直连，等待中的 Copilot 审批也可以发送到微信。回复 `Y`/`yes` 表示批准，
 回复 `N`/`no` 表示拒绝；WispTerm 会把该回复路由回原本在桌面 UI 等待的同一个审批对话。
 桌面应用仍是状态的唯一真相来源，受保护文件路径也会先经过常规访问 gate，再发出审批提示。
 
+## 飞书/Lark 直连控制
+
+WispTerm 可以通过飞书企业自建应用接收消息，并把消息路由到当前 Copilot/Agent 流程。进入
+飞书开放平台，打开你的自建应用；如果还没有应用，就新建一个**企业自建应用**：
+
+```text
+https://open.feishu.cn/app
+```
+
+如果使用国际版 Lark，对应的开放平台接口域名是：
+
+```text
+https://open.larksuite.com
+```
+
+权限配置建议直接参考 `openclaw/hermes` 这个自建应用；它已经配好了 WispTerm 飞书通道需要
+的消息、卡片、媒体和事件相关能力。
+
+![飞书应用创建成功](assets/feishu-app-created.png)
+
+![飞书应用审批通过并发布](assets/feishu-app-approved.png)
+
+然后在 WispTerm 里填写凭证：
+
+1. 按 `Ctrl+Shift+P`（macOS 上 `Cmd+Shift+P`）打开命令中心。
+2. 输入 `feishu`。
+3. 运行 **Feishu: Configure / 飞书 bot 配置**。
+4. 填写 `App ID` 和 `App Secret`，然后保存。
+5. 重启 WispTerm。飞书长连接通道只在应用启动时创建。
+
+![WispTerm 飞书 bot 配置表单](assets/feishu-command-center-config.png)
+
+等价的配置项如下：
+
+```text
+feishu-enabled = true
+feishu-app-id = cli_xxx
+feishu-app-secret = your-app-secret
+# 可选：限制只有一个飞书 open_id 可以控制。
+feishu-allowed-user = ou_xxx
+```
+
+如果 `feishu-app-id` 或 `feishu-app-secret` 为空，WispTerm 会回退读取环境变量
+`FEISHU_APP_ID` 和 `FEISHU_APP_SECRET`。
+
 ## 会话浏览与恢复
+
+打开命令中心（`Ctrl+Shift+P`）并运行 **Copilot History**，可以重开 WispTerm 自己保存的
+AI Chat 标签页和 Copilot 侧栏对话。这个选择器会按本地日期分组（**今天**、**昨天**、
+**过去一周**、**更早**），显示相对更新时间，并按对话标题和模型名搜索。按 `Tab` 在
+**全部**、**侧栏**、**标签页**来源之间切换；用 Up/Down 移动，`Enter` 重开，`Delete`
+删除选中的已保存对话，`Esc` 返回普通命令中心。
 
 打开会话启动器（`Ctrl+Shift+T`）选择 **Sessions**，在本地、WSL 或 SSH 目标上浏览
 Codex、Claude Code、Reasonix 的对话记录。WispTerm 连接目标，扫描 `$HOME/.codex`、
@@ -119,6 +184,7 @@ Codex、Claude Code、Reasonix 的对话记录。WispTerm 连接目标，扫描 
 - `/reload-commands` —— 重新扫描自定义 `commands/` 目录。
 - `/clear` —— 清空会话上下文（保留标签与 profile）。
 - `/resume` —— 打开已保存对话的历史选择器。
+- `/model [name]` —— 打开已保存 profile 选择器，或按名称直接切换。`/模型` 是中文别名。
 - `/permission [ask|auto|full]` —— 显示或修改工具权限。
 - `/export [full]` —— 把对话写成 Markdown（默认精简版）。
 - `/distill [topic]` / `/沉淀 [主题]` —— 从本次对话预览一个可复用技能。
@@ -126,9 +192,9 @@ Codex、Claude Code、Reasonix 的对话记录。WispTerm 连接目标，扫描 
 
 ## 自定义斜杠命令
 
-把 Markdown 文件放进平台配置目录（Windows 上 `%APPDATA%\wispterm\commands`）、当前工作
-目录或 `wispterm` 可执行文件旁的 `commands/` 目录。每个 `*.md` 文件是一条命令，以其
-`name:` frontmatter 命名：
+把 Markdown 文件放进平台配置目录（Windows 上 `%APPDATA%\wispterm\commands`，macOS/Linux
+则位于对应平台配置根目录下）、当前工作目录或 `wispterm` 可执行文件旁的 `commands/`
+目录。每个 `*.md` 文件是一条命令，以其 `name:` frontmatter 命名：
 
 ```markdown
 ---
@@ -148,6 +214,11 @@ Agent 对话会从平台配置目录、当前工作目录或可执行文件所�
 `skills/<name>/SKILL.md` 或 `plugins/skills/<name>/SKILL.md` 加载本地技能。用
 `$skill-name your request` 为下一次请求加载某个技能。被加载的技能以可重放的工具结果存储，
 因此即使技能文件之后改变，已有对话仍可复现。
+
+第三方辅助工具也可以使用 WispTerm 的普通入口。例如
+[Claude ChatMap](https://github.com/AHMUJia/claude-chatmap) 是一个本地 Claude Code
+会话索引面板，按文件夹整理历史，并可通过 `wisptermctl` 把选中的会话恢复到 WispTerm
+标签页。这类社区工具不随 WispTerm 捆绑。
 
 ## 技能沉淀
 
